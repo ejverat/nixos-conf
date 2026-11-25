@@ -57,17 +57,24 @@ in {
 
     # Left at the default (root, 0400): only the rendered template below needs to
     # be readable by the desktop user.
+    #
+    # Every `sops.secrets.<name>` must already exist in secrets/secrets.yaml.
+    # Declaring one that is missing makes activation fail and leaves the rebuild
+    # half-applied, so add the entry first (`sops-edit secrets/secrets.yaml`),
+    # then declare it here.
     sops.secrets.opencode_api_key = {};
     sops.secrets.deepseek_api_key = {};
+    sops.secrets.openrouter_api_key = {};
 
-    # pi reads provider keys from the environment. This renders both into a
-    # single file that zsh sources at shell startup. The variables must be
+    # pi reads provider keys from the environment. This renders all of them into
+    # a single file that zsh sources at shell startup. The variables must be
     # exported: sourcing alone would only set shell-local variables.
     sops.templates."pi-provider-keys.env" = {
       path = renderedEnv;
       content = ''
         export OPENCODE_API_KEY="${config.sops.placeholder.opencode_api_key}"
         export DEEPSEEK_API_KEY="${config.sops.placeholder.deepseek_api_key}"
+        export OPENROUTER_API_KEY="${config.sops.placeholder.openrouter_api_key}"
       '';
       owner = config.nixosConf.user.name;
       group = "users";
@@ -140,14 +147,18 @@ in {
     sops.age.sshKeyPaths = ["${config.home.homeDirectory}/.ssh/id_ed25519"];
     sops.defaultSopsFile = ../../secrets/secrets.yaml;
 
+    # Same ordering rule as the NixOS module above: the entry must exist in
+    # secrets/secrets.yaml before it is declared here.
     sops.secrets.opencode_api_key = {};
     sops.secrets.deepseek_api_key = {};
+    sops.secrets.openrouter_api_key = {};
 
     sops.templates."pi-provider-keys.env" = {
       path = "${config.home.homeDirectory}/${paths.providerKeysEnvPortable}";
       content = ''
         export OPENCODE_API_KEY="${config.sops.placeholder.opencode_api_key}"
         export DEEPSEEK_API_KEY="${config.sops.placeholder.deepseek_api_key}"
+        export OPENROUTER_API_KEY="${config.sops.placeholder.openrouter_api_key}"
       '';
       mode = "0400";
     };
