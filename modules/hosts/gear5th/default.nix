@@ -124,6 +124,10 @@ in {
       # Native FreeCAD from the main nixpkgs pin. No GTK module: FreeCAD is Qt, so
       # the global GTK theme does not apply to it. See the module.
       self.homeModules.freecad
+      # Arduino IDE 2.x for the Uno attached to this host (`/dev/ttyUSB0`, CH340).
+      # Cores, sketches and settings stay user-owned in ~/.arduino15, ~/Arduino
+      # and ~/.config/arduino-ide. See the module.
+      self.homeModules.arduino
       # Global GTK theme, so GTK applications resolve a real theme instead of
       # silently falling back to Adwaita light. Depends on the
       # targets.genericLinux in hostModule above putting the nix profile's share
