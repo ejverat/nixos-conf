@@ -1,0 +1,100 @@
+{
+  "name": "openrouter",
+  "description": "Todo el harness sobre OpenRouter con deepseek/deepseek-v4.1-flash (1M ctx, reasoning). Sustituye a opencode-go y a los creditos directos de DeepSeek: una sola factura y el mismo id de modelo en todos los roles. El snapshot -1017 queda fuera a proposito: no esta en el catalogo de pi, asi que perderia el mapeo de thinking levels.",
+  "default_model": "openrouter/deepseek/deepseek-v4.1-flash",
+  "default_effort": "low",
+  "routing": {
+    "sdd-init": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "low"
+    },
+    "sdd-onboard": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "low"
+    },
+    "sdd-explore": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "low"
+    },
+    "sdd-research": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "low"
+    },
+    "sdd-proposal": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "low"
+    },
+    "sdd-spec": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "sdd-design": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "sdd-tasks": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "sdd-status": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "off"
+    },
+    "sdd-apply": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "sdd-verify": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "sdd-sync": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "low"
+    },
+    "sdd-archive": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "low"
+    },
+    "jd-judge-a": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "jd-judge-b": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "jd-fix-agent": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "gentle-ai-explore": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "low"
+    },
+    "gentle-ai-verify": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "low"
+    },
+    "gentle-ai-worker": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "review-risk": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "review-reliability": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "review-resilience": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "high"
+    },
+    "review-readability": {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "thinking": "low"
+    }
+  }
+}

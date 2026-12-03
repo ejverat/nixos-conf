@@ -60,6 +60,7 @@ seed() { # seed <source> <destination>
 
 seed "$SRC/profiles/base.json" "$DEST/profiles/base.json"
 seed "$SRC/profiles/bonus.json" "$DEST/profiles/bonus.json"
+seed "$SRC/profiles/openrouter.json" "$DEST/profiles/openrouter.json"
 
 # persona.json holds the active persona mode; the tool updates it when the mode
 # changes, so only seed it when it does not exist yet.
