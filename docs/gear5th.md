@@ -159,21 +159,23 @@ There is no clipboard sharing: lan-mouse does not implement it.
 ## Firefox on this host
 
 `firefox` comes from the flake's nixpkgs pin (`pkgs.firefox`, release channel —
-155.0 today), installed by the gear5th host module. Debian's `firefox-esr` stays
-installed on purpose: Debian publishes no `firefox` release package, and its
-`firefox-esr` owns `/usr/bin/firefox` through a dpkg diversion that execs
-`/usr/lib/firefox-esr/firefox-esr` (153.8.0esr at the time of writing). The Nix
-package wins because the portable zsh puts `~/.nix-profile/bin` ahead of
-`/usr/bin`:
+155.0 today), installed by the gear5th host module. It is the only Firefox here:
+Debian's `firefox-esr` (153.8.0esr, which owned `/usr/bin/firefox` through a dpkg
+diversion into `/usr/lib/firefox-esr/firefox-esr`) was purged on 2026-12-07, because
+the only Firefox a launcher could offer was that older build, and launching it over
+the migrated profile produces the older-version dialog. The Nix package is what the
+session runs because the portable zsh puts `~/.nix-profile/bin` ahead of
+`/usr/bin`, and `targets.genericLinux` puts `~/.nix-profile/share` in
+`XDG_DATA_DIRS`, so launchers list its `firefox.desktop`:
 
 ```sh
 command -v firefox      # → /home/ejverat/.nix-profile/bin/firefox
 firefox --version       # → Mozilla Firefox 155.0
-firefox-esr --version   # → Mozilla Firefox 153.8.0esr, still installed
+dpkg -l firefox-esr     # → un  (purged 2026-12-07)
 ```
 
-The Nix `firefox-esr` was not used: at the same pin it is 153.1.0esr, i.e. older
-than the Debian security build, so adopting it would have been a downgrade.
+The Nix `firefox-esr` was not adopted either: at the same pin it is 153.1.0esr,
+older than the Debian security build was, so that would have been a downgrade.
 
 **Profiles.** Both installations read `/home/ejverat/.mozilla/firefox`. The real
 user state lives in `itgl3jre.default-esr` (1.1 GB, registered under
@@ -200,18 +202,21 @@ migration itself is done: the first 155 launch moved the profile forward in plac
 
 **The migration is one-way in practice.** Once a release Firefox opens the
 profile, Firefox has upgraded it forward; opening the same profile afterwards with
-Debian's ESR 153.8 warns about an older version and offers a new profile. That is
-supported behaviour, not corruption, but it is the reason this host now expects
-the Nix build.
+an ESR 153.8 warns about an older version and offers a new profile. That is
+supported behaviour, not corruption, but it is why nothing older may open this
+profile — the reason the Debian package and its launcher entry were removed.
 
-**Rollback** to the Debian ESR: remove `firefox` from the gear5th host module,
-switch, and start the browser as `firefox-esr`. A full copy of `~/.mozilla` taken
-before the first 155 launch is kept at `~/.mozilla.backup-<timestamp>`.
+**Rollback** now means reinstalling the old browser, because the profile is
+already forward: `sudo apt install firefox-esr`, which will warn about the newer
+profile and offer a fresh one. A full copy of `~/.mozilla` taken before the first
+155 launch is kept at `~/.mozilla.backup-20261207-093832`.
 
-**Deliberately not managed:** the default web browser association. Before this
-change `xdg-settings get default-web-browser` answered `firefox-esr.desktop`;
-repainting it to the Nix entry changes which application opens links from every
-other program, so it is a separate decision.
+**Default web browser.** Since 2026-12-07 `xdg-settings get default-web-browser`
+answers `firefox.desktop`, and `text/html`, `text/xml`, `application/xhtml+xml` and
+`x-scheme-handler/{http,https,about,unknown}` all point at the Nix entry. The
+registry is `~/.config/mimeapps.list`, which home-manager does not manage here (no
+`xdg.mimeApps` in this repo), so the association survives `home-manager switch`;
+the previous file is kept at `~/.config/mimeapps.list.bak-20261207-114021`.
 
 ## What is deliberately not in Nix here
 

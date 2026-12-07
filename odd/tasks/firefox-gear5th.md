@@ -5,8 +5,8 @@
 Install Firefox through Nix on gear5th (`pkgs.firefox` 155.0 from the `nixpkgs`
 pin) and make it reuse the existing 1.1 GB profile `itgl3jre.default-esr`,
 instead of running the Debian `firefox-esr` 153.8.0esr shim at `/usr/bin/firefox`.
-Debian's package stays installed; it simply stops being the `firefox` that
-resolves in the session.
+That shim's package was later purged (2026-12-07, S3), so the Nix package is now
+the only `firefox` on the host.
 
 ## Context discovered
 
@@ -66,9 +66,13 @@ shell and in the niri session, and the Nix `firefox.desktop`
   add-ons) is reused, not replaced, and a full backup of `~/.mozilla/firefox`
   exists **before** the first 155 launch. Exact user-selected wording:
   `Agrega pkgs.firefox 155 y lo apunta a tu perfil real de 1.1 GB (respaldo previo del perfil).`
-- **S3.** Debian's `firefox-esr` remains installed and untouched by this change
-  (no `apt purge`): `/usr/bin/firefox` and `/usr/lib/firefox-esr/firefox-esr`
-  still exist and `firefox-esr --version` still reports 153.8.0esr.
+- **S3.** *(rewritten 2026-12-07 after a requirement change, L16)* Debian's
+  `firefox-esr` is **removed**: `dpkg -l firefox-esr` reports `un`,
+  `/usr/bin/firefox` (the diversion shim), `/usr/bin/firefox-esr` and
+  `/usr/lib/firefox-esr` no longer exist, and no `firefox-esr.desktop` entry can
+  offer an older Firefox over the migrated profile. The user runs the purge
+  themselves (`sudo` needs their password); the simulation removed one package
+  with no cascade before running it.
 - **S4.** The change does not edit any shared module (`modules/features/*`) and
   does not modify chopper. Repo policy, `docs/gear5th-support.md` §8:
   `Do not push, merge, or change shared modules from gear5th.` The package goes in
@@ -76,6 +80,11 @@ shell and in the niri session, and the Nix `firefox.desktop`
   `Keep host-specific HM modules inline in each host's default.nix`.
 - **S5.** `docs/gear5th.md` documents where Firefox comes from on this host, which
   profile it uses, and how to roll back to the Debian ESR.
+- **S6.** *(added 2026-12-07, L13-L14)* Nix Firefox 155 is the default browser for
+  `text/html`, `text/xml`, `application/xhtml+xml` and
+  `x-scheme-handler/{http,https,about,unknown}`: all seven resolve to
+  `firefox.desktop` and `xdg-settings get default-web-browser` answers
+  `firefox.desktop`.
 
 ## Decisions
 
@@ -88,11 +97,16 @@ shell and in the niri session, and the Nix `firefox.desktop`
   Debian one, so adopting it would be a downgrade with no benefit.
 - **Reuse the existing profile instead of creating a new one** (user's choice):
   the 1.1 GB profile holds the real user state.
-- **Debian ESR is left installed** as a fallback; removing it is a separate
-  system decision the user has not made.
-- **Out of scope (needs its own decision)**: changing the default web browser
-  association (`xdg.mimeApps` / `xdg-settings`). That changes which application
-  opens links from other programs, which the user has not asked for.
+- **The Debian ESR is purged** (user decision, L14/L16). Keeping it stopped being
+  a fallback the moment 155 migrated the profile forward, and its launcher entry
+  was a trap: the only Firefox a launcher offered was the one that shows the
+  older-version dialog. The purge removes the binary, the diversion and the entry,
+  and frees ~294 MB.
+- **The default web browser association was repainted** to the Nix entry
+  (L13-L14) after it had been recorded as out of scope. It lives in
+  `~/.config/mimeapps.list`, which home-manager does not manage here, so it
+  survives `home-manager switch`; the previous registry is kept at
+  `~/.config/mimeapps.list.bak-20261207-114021`.
 
 ## Risk
 
@@ -123,10 +137,15 @@ the gate.
   add-ons are present.
 - **T4** (S5, inline, commit `docs(gear5th): record Nix Firefox and its profile`):
   documented in `docs/gear5th.md`.
+- **T5** (S3, S6, inline, commit `docs(gear5th): record the ESR purge and the default
+  browser`): repaint the seven associations, purge the Debian package (by the user,
+  with `sudo`), and correct `docs/gear5th.md` plus the host-module comment, which
+  both still said the Debian package stays installed.
 
 ## Verification evidence
 
-Observed (S1, S3, S4):
+Observed (S1, S3, S4) — all of it **before** the 2026-12-07 purge, except where
+noted:
 
 - `nix flake check` (checks `gear5th-eval` and `chopper-eval`) → exit 0.
 - `home-manager switch --flake ~/nixos-conf#gear5th` → exit 0;
@@ -136,7 +155,8 @@ Observed (S1, S3, S4):
 - `command -v firefox` → `/home/ejverat/.nix-profile/bin/firefox`; `firefox --version`
   → `Mozilla Firefox 155.0`.
 - `firefox-esr --version` still `Mozilla Firefox 153.8.0esr`; `/usr/bin/firefox`
-  still present and `dpkg -l firefox-esr` unchanged (S3).
+  still present and `dpkg -l firefox-esr` unchanged (S3). *This was the pre-purge
+  state, preserved as history: S3 was rewritten and L19 records the purge.*
 - Profile baseline before migration: 708 bookmarks, 60 505 visits, 374 logins,
   18 entries in `addons.json`, 20 items in `extensions/`, 1.1 GB total.
 - Guard applied: `profiles.ini` carries `Default=1` on `default-esr` instead of
@@ -172,6 +192,9 @@ Observed (S2), 2026-12-07:
 
 - [x] `feat(gear5th): install Firefox from nixpkgs` — `6527335`
 - [x] `docs(gear5th): record Nix Firefox and its profile`
+- [x] `docs(odd): record the Firefox migration risk and verification`
+- [x] `docs(odd): record the native assessment outcome`
+- [x] `docs(gear5th): record the ESR purge and the default browser`
 
 ## Log
 
@@ -204,11 +227,6 @@ Observed (S2), 2026-12-07:
   inline verification as the continuation, so the focused checks were run by the
   author and the record now carries the `Risk: item 1` line. No verifier verdict
   exists for this change; the human can ask for one now that the risk is declared.
-- L12: native assessment of the committed range (`7dae35c…HEAD`, `committedOnly`)
-  returned `risk: medium`, `reviewDue: false` (`under_budget`), `rddLine: on`, and a
-  plan of `writerSelfVerification` with no independent verifier, so no native review
-  was started for this candidate. The assessment was not escalated; the author's
-  inline checks are the verification of record.
 - L11: inline verification re-run after the docs commit, all passing: S1
   `command -v firefox` → `~/.nix-profile/bin/firefox` → store `firefox-155.0`,
   `--version` → 155.0, declaration present once in the host module; S2 backup 1.1 GB
@@ -222,3 +240,30 @@ Observed (S2), 2026-12-07:
   the three files, zero `modules/features/*` or chopper paths, nothing pushed, tree
   clean; S5 `installs.ini` has zero `Install` entries, `Default=1` on `[Profile0]`,
   and the docs state the guard, the backup path and the no-`Install` fact.
+- L12: native assessment of the committed range (`7dae35c…HEAD`, `committedOnly`)
+  returned `risk: medium`, `reviewDue: false` (`under_budget`), `rddLine: on`, and a
+  plan of `writerSelfVerification` with no independent verifier, so no native review
+  was started for this candidate. The assessment was not escalated; the author's
+  inline checks are the verification of record.
+- L13 (verbatim): `Pushea, tambien quiero que ahora 155 sea el default`
+- L14 (verbatim): `Si adelante, quiero que firefox 155 sea tambien default de esos dos tipos, hay que desinstalar el firefox de apt?`
+- L15 (verbatim): `Cerre firefox y quize lanzarlo usando Mod+B, pero marco una advertencia por tener un perfil old, me daba opcion de quitar o crear perfil nuevo.`
+- L16 (verbatim): `Listo, ya lo desinstale`
+- L17: L13's two requests applied: branch pushed (`origin/feat/firefox-nix-gear5th`
+  = `bf38412`), and the seven associations repainted to `firefox.desktop` with the
+  previous registry copied to `~/.config/mimeapps.list.bak-20261207-114021`.
+- L18: L15's dialog diagnosed. `journalctl --user -b` showed niri itself spawning
+  the Debian browser — `Started app-niri-firefox\x2desr-3323.scope`, 521 ms CPU and
+  202 MB peak over 6 s, then an XWayland satellite spawn — over the profile 155 had
+  already migrated. `niri msg action spawn -- firefox` proved the same session
+  resolves `firefox` to the 155 binary and opens the real profile, so the culprit
+  was the launcher entry, not a keybind; `odd/tasks/niri-keybindings.md` (read
+  afterwards) already recorded that `~/.config/niri/config.kdl` is a leftover the
+  wrapper's `NIRI_CONFIG` ignores. That dead file was renamed
+  `config.kdl.stale-20261207` with the user's agreement, and the effective config
+  was re-validated as unchanged.
+- L19: L16 verified: `dpkg -l firefox-esr` → `un`, zero installed firefox packages,
+  no diversion, `/usr/bin/firefox`, `/usr/bin/firefox-esr` and `/usr/lib/firefox-esr`
+  gone, zero Firefox entries left in `/usr/share/applications`; `firefox --version`
+  → 155.0, all seven associations still `firefox.desktop`, and the profile unchanged
+  (708 bookmarks, 60 595 visits, 374 logins, `LastVersion=155.0`).
