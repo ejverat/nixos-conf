@@ -108,21 +108,52 @@ shell and in the niri session, and the Nix `firefox.desktop`
 
 ## Verification evidence
 
+Observed (S1, S3, S4):
+
 - `nix flake check` (checks `gear5th-eval` and `chopper-eval`) → exit 0.
+- `home-manager switch --flake ~/nixos-conf#gear5th` → exit 0;
+  `~/.nix-profile/bin/firefox` →
+  `/nix/store/fiyk9nlkf31hqg3kn7aip8gjq1ghc80q-firefox-155.0/bin/firefox` (the same
+  store path chopper already had, so nothing was compiled).
 - `command -v firefox` → `/home/ejverat/.nix-profile/bin/firefox`; `firefox --version`
   → `Mozilla Firefox 155.0`.
-- `~/.mozilla/firefox/profiles.ini` shows the new install section pointing at
-  `itgl3jre.default-esr`; the profile keeps its size and `places.sqlite` bookmark
-  count.
 - `firefox-esr --version` still `Mozilla Firefox 153.8.0esr`; `/usr/bin/firefox`
-  still present (S3).
-- `git diff --stat` touches only `modules/hosts/gear5th/default.nix` and
-  `docs/gear5th.md` (S4).
+  still present and `dpkg -l firefox-esr` unchanged (S3).
+- Profile baseline before migration: 708 bookmarks, 60 505 visits, 374 logins,
+  18 entries in `addons.json`, 20 items in `extensions/`, 1.1 GB total.
+- Guard applied: `profiles.ini` carries `Default=1` on `default-esr` instead of
+  the empty `default` stub; the two `.ini` files were copied to
+  `~/.mozilla-pre-nix-guard-20261207-093220` first and the diff is exactly those
+  two lines.
+
+Observed (S2), 2026-12-07:
+
+- Full backup taken before the first launch: `~/.mozilla.backup-20261207-093832`
+  (1.1 GB, includes `profiles.ini` and `installs.ini`). The two registry files were
+  also copied to `~/.mozilla-pre-nix-guard-20261207-093220` before the guard edit.
+- The user closed Firefox; its stale lock (dead PID 40132) was removed, then
+  `firefox -P default-esr` migrated the real profile in place: `compatibility.ini`
+  → `LastVersion=155.0_20260826195058`,
+  `LastPlatformDir=/nix/store/…-firefox-155.0/lib/firefox`. The lock is held by that
+  process (`lock -> 127.0.1.1:+47287`), while `jvyjaomj.default` has no
+  `compatibility.ini` and no lock: the stub was never used.
+- Invariants identical to the baseline: 708 bookmarks, 60 505 visits, 374 logins,
+  18 `addons.json` entries, 20 items in `extensions/`, 1.1 GB.
+- **Correction to an expectation recorded earlier in this document:** Firefox
+  writes **no** `[Install…]` section for this build. `installs.ini` is still
+  byte-identical to its 2025-06-26 state and `profiles.ini` holds only the
+  pre-existing Debian section, so routing to `default-esr` rests permanently on the
+  `Default=1` guard rather than on a binding written at first launch.
+- Plain-launch routing verified in an isolated `HOME` (`mktemp -d`, same binary,
+  same `.ini` files, `--headless`): the profile initialized was
+  `itgl3jre.default-esr` (40 files) and `jvyjaomj.default` stayed empty (0 files).
+- Commit `6527335` plus this docs commit; nothing pushed (repo policy: the push
+  belongs on the chopper side).
 
 ## Commit identities
 
-- [ ] `feat(gear5th): install Firefox from nixpkgs`
-- [ ] `docs(gear5th): record Nix Firefox and its profile`
+- [x] `feat(gear5th): install Firefox from nixpkgs` — `6527335`
+- [x] `docs(gear5th): record Nix Firefox and its profile`
 
 ## Log
 
@@ -136,3 +167,17 @@ shell and in the niri session, and the Nix `firefox.desktop`
 - L5: design corrected to a host-local package after reading the gear5th-side
   policy in `docs/gear5th-support.md` §8 that forbids changing
   `modules/features/*` from gear5th.
+- L6: T1/T2 delivered — commit `6527335`, `nix flake check` exit 0, `home-manager
+  switch` exit 0, `command -v firefox` → `/home/ejverat/.nix-profile/bin/firefox`,
+  `firefox --version` → `Mozilla Firefox 155.0`, Debian ESR 153.8.0esr intact.
+  The store path was the one chopper already had, so nothing was compiled.
+- L7: `profiles.ini` guard applied (`Default=1` moved from the empty `default` stub
+  to `default-esr`), with both registry files copied to
+  `~/.mozilla-pre-nix-guard-20261207-093220` first.
+- L8: user closed Firefox; the stale lock of the dead ESR process was removed; full
+  backup `~/.mozilla.backup-20261207-093832`; the first 155 launch migrated
+  `itgl3jre.default-esr` in place with every baseline invariant intact and the stub
+  untouched.
+- L9: expectation corrected — Firefox registers no install section for this build,
+  so the guard is the permanent routing mechanism, not a first-launch convenience.
+  Confirmed with a plain launch in an isolated `HOME`.

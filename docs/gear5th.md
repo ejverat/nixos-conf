@@ -156,6 +156,63 @@ handles itself are unaffected; for compositor actions, use gear5th's own keyboar
 
 There is no clipboard sharing: lan-mouse does not implement it.
 
+## Firefox on this host
+
+`firefox` comes from the flake's nixpkgs pin (`pkgs.firefox`, release channel —
+155.0 today), installed by the gear5th host module. Debian's `firefox-esr` stays
+installed on purpose: Debian publishes no `firefox` release package, and its
+`firefox-esr` owns `/usr/bin/firefox` through a dpkg diversion that execs
+`/usr/lib/firefox-esr/firefox-esr` (153.8.0esr at the time of writing). The Nix
+package wins because the portable zsh puts `~/.nix-profile/bin` ahead of
+`/usr/bin`:
+
+```sh
+command -v firefox      # → /home/ejverat/.nix-profile/bin/firefox
+firefox --version       # → Mozilla Firefox 155.0
+firefox-esr --version   # → Mozilla Firefox 153.8.0esr, still installed
+```
+
+The Nix `firefox-esr` was not used: at the same pin it is 153.1.0esr, i.e. older
+than the Debian security build, so adopting it would have been a downgrade.
+
+**Profiles.** Both installations read `/home/ejverat/.mozilla/firefox`. The real
+user state lives in `itgl3jre.default-esr` (1.1 GB, registered under
+`[Install3B6073811A6ABF12] Locked=1`); `Default=1` used to sit on the empty stub
+`jvyjaomj.default`. An installation whose binary path differs — which is every Nix
+build, whose store path changes on each nixpkgs update — matches no `[Install…]`
+section, and Firefox does **not** create one for this build: it falls back to the
+profile marked `Default=1`. That fallback is the whole routing mechanism, so the
+`Default=1` marker is load-bearing, not cosmetic:
+
+```sh
+# both observed on 2026-12-07, from a migrated 1.1 GB profile
+readlink ~/.mozilla/firefox/itgl3jre.default-esr/lock   # → 127.0.1.1:<pid of 155>
+grep LastVersion ~/.mozilla/firefox/itgl3jre.default-esr/compatibility.ini
+# LastVersion=155.0_...
+grep -A2 '^\[' ~/.mozilla/firefox/installs.ini        # no entry for the Nix build
+```
+
+If bookmarks ever look empty, check the two commands above before concluding
+anything is lost: the profile that was used is what the lock and `LastVersion`
+name. Rescuing means pointing `Default=1` back at `default-esr`, and the original
+registry files are saved in `~/.mozilla-pre-nix-guard-20261207-093220`. The
+migration itself is done: the first 155 launch moved the profile forward in place.
+
+**The migration is one-way in practice.** Once a release Firefox opens the
+profile, Firefox has upgraded it forward; opening the same profile afterwards with
+Debian's ESR 153.8 warns about an older version and offers a new profile. That is
+supported behaviour, not corruption, but it is the reason this host now expects
+the Nix build.
+
+**Rollback** to the Debian ESR: remove `firefox` from the gear5th host module,
+switch, and start the browser as `firefox-esr`. A full copy of `~/.mozilla` taken
+before the first 155 launch is kept at `~/.mozilla.backup-<timestamp>`.
+
+**Deliberately not managed:** the default web browser association. Before this
+change `xdg-settings get default-web-browser` answered `firefox-esr.desktop`;
+repainting it to the Nix entry changes which application opens links from every
+other program, so it is a separate decision.
+
 ## What is deliberately not in Nix here
 
 - Kernel, GPU drivers, firmware, display manager and systemd system services:
