@@ -94,6 +94,24 @@ shell and in the niri session, and the Nix `firefox.desktop`
   association (`xdg.mimeApps` / `xdg-settings`). That changes which application
   opens links from other programs, which the user has not asked for.
 
+## Risk
+
+`Risk: item 1 (forward migration of a 1.1 GB browser profile)` — the change makes
+Firefox 155 open `itgl3jre.default-esr` in place, and Firefox upgrades that profile
+forward on first use. Bookmarks, 374 saved logins, add-ons and history live there,
+and Debian's ESR 153 cannot come back cleanly afterwards. Mitigations: the full
+`~/.mozilla` copy taken before the first launch, both registry files preserved, the
+empty-stub trap closed before anything ran, and the invariants re-measured
+identical after the migration.
+
+Because item 1 applies, the ODD verification rule asks for an independent verifier.
+The package's admission gate declined the launch because no `Risk: item N` line was
+part of the change record at that moment, and its own continuation is inline
+verification: the focused checks were therefore run by the author, and **no
+independent verifier verdict exists for this change**. The `Risk: item 1` line
+above is part of the record, added when the record was corrected — not a retry of
+the gate.
+
 ## Tasks
 
 - **T1** (S1-S5, inline, commit `feat(gear5th): install Firefox from nixpkgs`):
@@ -181,3 +199,21 @@ Observed (S2), 2026-12-07:
 - L9: expectation corrected — Firefox registers no install section for this build,
   so the guard is the permanent routing mechanism, not a first-launch convenience.
   Confirmed with a plain launch in an isolated `HOME`.
+- L10: independent-verifier launch refused by the package admission gate
+  (`gentle-ai-verify` requires the change to declare `Risk: item N`); the gate names
+  inline verification as the continuation, so the focused checks were run by the
+  author and the record now carries the `Risk: item 1` line. No verifier verdict
+  exists for this change; the human can ask for one now that the risk is declared.
+- L11: inline verification re-run after the docs commit, all passing: S1
+  `command -v firefox` → `~/.nix-profile/bin/firefox` → store `firefox-155.0`,
+  `--version` → 155.0, declaration present once in the host module; S2 backup 1.1 GB
+  with profile, both registries and `places.sqlite`/`key4.db`/`logins.json`,
+  `compatibility.ini` → 155.0 + store platform dir, lock held by the 155 process,
+  stub still only `times.json`, invariants 708/60 505, 374 logins, 18 add-ons,
+  20 extension dirs (non-immutable `places.sqlite` read fails with "database is
+  locked" while Firefox runs — expected, the immutable read is the one used);
+  S3 `/usr/bin/firefox` 118 bytes, `firefox-esr --version` → 153.8.0esr, package
+  `153.8.0esr-1~deb13u1`, diversion intact; S4 two local commits over `7dae35c`, only
+  the three files, zero `modules/features/*` or chopper paths, nothing pushed, tree
+  clean; S5 `installs.ini` has zero `Install` entries, `Default=1` on `[Profile0]`,
+  and the docs state the guard, the backup path and the no-`Install` fact.
