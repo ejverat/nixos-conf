@@ -204,6 +204,11 @@ Observed (S2), 2026-12-07:
   inline verification as the continuation, so the focused checks were run by the
   author and the record now carries the `Risk: item 1` line. No verifier verdict
   exists for this change; the human can ask for one now that the risk is declared.
+- L12: native assessment of the committed range (`7dae35c…HEAD`, `committedOnly`)
+  returned `risk: medium`, `reviewDue: false` (`under_budget`), `rddLine: on`, and a
+  plan of `writerSelfVerification` with no independent verifier, so no native review
+  was started for this candidate. The assessment was not escalated; the author's
+  inline checks are the verification of record.
 - L11: inline verification re-run after the docs commit, all passing: S1
   `command -v firefox` → `~/.nix-profile/bin/firefox` → store `firefox-155.0`,
   `--version` → 155.0, declaration present once in the host module; S2 backup 1.1 GB
