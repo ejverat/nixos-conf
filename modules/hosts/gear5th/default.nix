@@ -24,7 +24,27 @@
     home.homeDirectory = "/home/ejverat";
     home.stateVersion = "26.11"; # matches the master home-manager release
 
+    # Firefox from the nixpkgs pin (release channel, 155.0 today) — the only
+    # `firefox` on this host since Debian's `firefox-esr` shim was purged.
+    #
+    # Host-local on purpose, not a shared flake.homeModules: chopper already
+    # installs the same package system-wide (see modules/hosts/chopper), so a
+    # shared module would duplicate it there. Repo policy keeps edits to
+    # modules/features/* on the chopper side anyway.
+    #
+    # The Debian package was purged on 2026-12-07 (user decision): it owned
+    # /usr/bin/firefox and /usr/lib/firefox-esr through a dpkg diversion, and
+    # launching it over the profile 155 had already migrated only produced
+    # Firefox's older-version dialog. What is left to care about is the profile:
+    # Firefox would otherwise open the empty `default` stub instead of the real
+    # default-esr one. See odd/tasks/firefox-gear5th.md.
+    #
+    # Precedence comes from the portable zsh (its .zshenv puts
+    # ~/.nix-profile/bin ahead of /usr/bin) and from `targets.genericLinux`, which
+    # puts ~/.nix-profile/share in XDG_DATA_DIRS so launchers list this package's
+    # `firefox.desktop`.
     home.packages = with pkgs; [
+      firefox
       git
       ripgrep
     ];
