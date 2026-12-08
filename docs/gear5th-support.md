@@ -376,7 +376,7 @@ analysis and evidence: `odd/tasks/neovim-treesitter-parser-clobber.md`.
 
 nixpkgs' `pam_unix.so` execs `/run/wrappers/bin/unix_chkpwd` (the setuid wrapper
 path NixOS creates). On Debian that path is missing, so a user process cannot
-verify a password and the noctalia/quickshell lock (`Quickshell.Services.Pam`)
+verify a password and the noctalia lock screen (its `noctalia-pam-helper`)
 always fails.
 
 ```sh

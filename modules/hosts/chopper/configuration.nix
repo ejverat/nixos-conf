@@ -13,6 +13,7 @@
       self.nixosModules.chopperHardware
       # Cross-cutting host options (nixosConf.user.name) read by the features.
       self.nixosModules.nixosConf
+      self.nixosModules.pam
       self.nixosModules.niri
       self.nixosModules.opencode
       self.nixosModules.zsh
@@ -102,8 +103,8 @@
           self.homeModules.prusaslicer-presets
           # Deliberately NOT imported on chopper:
           #   niri      -> programs.niri (system) owns the session + DM wiring
-          #   noctalia  -> ~/.config/noctalia/settings.json is runtime state the
-          #                user tunes and syncs back with sync-noctalia
+          #   noctalia  -> v5 is launched by niri's spawn-at-startup and keeps its
+          #                GUI state in ~/.local/state/noctalia/settings.toml
           #   pi        -> slice 5 discarded: the ~/.pi settings activation stays
           #                a system activation and the packages gain nothing
         ];

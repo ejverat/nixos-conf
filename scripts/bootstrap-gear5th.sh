@@ -185,7 +185,6 @@ activate() {
         "$HOME/.oh-my-zsh" \
         "$HOME/powerlevel10k" \
         "$HOME/.zsh/zsh-autosuggestions" \
-        "$HOME/.config/noctalia/settings.json" \
         "$HOME/.config/wezterm/wezterm.lua" \
         "$HOME/.dotfiles/home/.zshrc"; do
         if [ -L "$path" ]; then
