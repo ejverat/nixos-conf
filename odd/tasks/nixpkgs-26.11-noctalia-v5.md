@@ -85,11 +85,12 @@ construir, y sus módulos compartidos (`flake.homeModules.*`, incluido `niri` y 
 funcionar con el pin nuevo. No se migran a versiones nuevas los pines dedicados: `nixpkgs-orca`
 (al que apunta `orcaslicer`), `nixpkgs-pi` (pi/gentle-pi) y `nixpkgs-pnpm` conservan su rol.
 
-S8. `system.autoUpgrade` deja de fallar en silencio: hoy la unidad semanal muere con
-`error: file 'nixos-config' was not found in the Nix search path` porque el sistema es flake-based
-y no está fijado `system.autoUpgrade.flake`. La corrección deja el servicio funcionando contra
-este flake (mismo repositorio, mismos pines) o lo desactiva explícitamente; ninguna de las dos
-cosas sin dejar la decisión registrada en este documento.
+S8. `system.autoUpgrade` se desactiva (`system.autoUpgrade.enable = false`) por decisión del
+usuario: hoy la unidad semanal muere con `error: file 'nixos-config' was not found in the Nix
+search path` porque el sistema es flake-based y no está fijado `system.autoUpgrade.flake`; en
+lugar de autoactualizar, la actualización queda como paso deliberado y documentado en
+`docs/chopper.md`: `nix flake update nixpkgs home-manager sops-nix`, `nix flake check` y
+`sudo nixos-rebuild switch --flake .#chopper`.
 
 S9. La documentación que describe versiones, comandos y flujos afectados queda al día:
 `docs/chopper.md`, `docs/gear5th.md`, `docs/gear5th-support.md` (menciones a `settings.json`,
@@ -162,6 +163,18 @@ haber construido.
   roto el desbloqueo en gear5th.
 - L7 (decisión derivada de L6): se reescribe S5 para no unificar en `login`, y se añade T9; T4
   queda absorbida por T9.
+- L10 (decisión del usuario, 2026-12-08): ante la pregunta de T6 eligió "Desactivarlo y dejar la
+  actualización manual". Se implementa S8 con `system.autoUpgrade.enable = false` y el flujo manual
+  documentado en `docs/chopper.md`.
+- L9 (commits y verificación, 2026-12-08): unidad 1 en `d2c822f` (flake, noctalia v5, atajos de
+  niri, docs), 384 líneas; unidad 2 en `0471e4e` (PAM por host con un solo binario, scripts y
+  docs), 38 líneas. Total de la rama: 422 líneas, por lo que el límite de revisión de ~400 líneas
+  queda cruzado aquí: lo que siga debe ir como rebanada aparte (T6 y la verificación final).
+  T5 verificado con dry-run de `homeConfigurations.gear5th.activationPackage`: 59 derivaciones
+  locales y 719 rutas de descarga (1.5 GiB), sin errores de evaluación. En el camino quedó
+  constancia de que el pin de nixpkgs trae un alias eliminado (`pkgs.kanidm`), que solo se fuerza
+  al volcar `security.pam.services.*` y no afecta a la construcción del sistema (el drv del
+  toplevel y el de gear5th evalúan bien); es un problema latente de nixpkgs, no de este repo.
 - L8 (diseño final de T9): se descarta construir dos binarios (uno por host) porque obligaba a
   parametrizar por host el wrapper de niri, que es código compartido. En su lugar, un solo binario
   con `pam_service=noctalia-lock` para ambos hosts y el servicio mínimo declarado en NixOS

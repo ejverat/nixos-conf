@@ -353,9 +353,12 @@
 
     system.stateVersion = "25.11"; # Did you read the comment?
 
-    # automatic updating
-    system.autoUpgrade.enable = true;
-    system.autoUpgrade.dates = "weekly";
+    # Deliberately off: this host is a flake configuration, so the unit's
+    # channel-based build fails on every run ("file 'nixos-config' was not found
+    # in the Nix search path") and the lock stays put while it does. Updates go
+    # through `nix flake update` plus `nixos-rebuild switch --flake .#chopper`,
+    # documented in docs/chopper.md.
+    system.autoUpgrade.enable = false;
     # autmatic cleanup
     nix.gc.automatic = true;
     nix.gc.dates = "daily";

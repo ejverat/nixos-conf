@@ -206,6 +206,29 @@ Nothing user-facing: NixOS owns the system, home-manager owns the user layer.
 Outside Nix are only the backup items above and the encrypted secrets file, which
 lives in this repo.
 
+## Updating the pins
+
+`system.autoUpgrade` is deliberately off. This host is a flake configuration and
+the upgrade unit builds from a channel, looking for
+`/etc/nixos/configuration.nix`; it failed on every run while the lock stayed put
+for months. Updating is a deliberate, reviewable step instead:
+
+```sh
+cd ~/nixos-conf
+nix flake update nixpkgs home-manager sops-nix   # or a full `nix flake update`
+nix flake check
+sudo nixos-rebuild switch --flake .#chopper      # or `boot` plus a reboot
+```
+
+The three inputs that carry the system are `nixpkgs` (a release branch),
+`home-manager` (its matching release branch) and `sops-nix`. The dedicated pins
+(`nixpkgs-pi`, `nixpkgs-orca`, `nixpkgs-pnpm`) stay where they are on purpose:
+move them only when the thing each one pins needs to move.
+
+After a kernel or NVIDIA jump, prefer `nixos-rebuild boot` and a reboot over a
+live switch: the driver and the compositor are then swapped at boot instead of
+under a running session.
+
 ## If the rebuild breaks
 
 ```sh
