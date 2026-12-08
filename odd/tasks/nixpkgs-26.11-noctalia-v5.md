@@ -169,6 +169,16 @@ haber construido.
   roto el desbloqueo en gear5th.
 - L7 (decisión derivada de L6): se reescribe S5 para no unificar en `login`, y se añade T9; T4
   queda absorbida por T9.
+- L15 (2026-12-08, después de la primera sesión v5): el usuario publicó la rama y añadió desde
+  gear5th `eed847c fix(noctalia): skip the icon cache test that flakes on coarse timestamps`, que
+  excluye el test `icon_resolver_cache` con el `disabledTests` de meson en `packages.noctaliaLock`.
+  Verificado que alcanza a chopper: es el mismo paquete que lanza el wrapper de niri, así que la
+  derivación del sistema cambia (`1dirqfihn…` → `2b9qn97i…`) y el próximo switch de chopper
+  recompilará noctalia (~25 min, medidos), sin cambio de comportamiento porque la exclusión es solo
+  de la fase de check; a cambio chopper deja de arrastrar el flake de reloj grueso que podía hacer
+  fallar ese build. El commit de Firefox en `main` (`365198e`) es host-local de gear5th y no afecta
+  a chopper. `eed847c` se integró en la rama local con merge limpio (`149c4fe`) y se publicó:
+  `origin/feat/nixpkgs-26.11-noctalia-v5` = `149c4fe`.
 - L14 (revisión nativa, 2026-12-08): lineage `review-4e6a31c6fa639d70`, tier high, cuatro lentes
   (risk, resilience, readability, reliability) sobre el rango commiteado `main..HEAD` — 15
   archivos, 1767 líneas —; resultado **approved** y autoridad quemada
