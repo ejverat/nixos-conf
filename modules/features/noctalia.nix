@@ -11,6 +11,17 @@
 		# written on gear5th by scripts/fix-pam-unix-chkpwd.sh.
 		packages.noctaliaLock = pkgs.noctalia.overrideAttrs (old: {
 			mesonFlags = (old.mesonFlags or []) ++ ["-Dpam_service=noctalia-lock"];
+			# `icon_resolver_cache` (noctalia 5.6.0, tests/icon_resolver_cache_test.cpp)
+			# pins the GTK icon cache mtime to `file_time_type::clock::now()` and then
+			# expects a directory created afterwards to look newer than that cache.
+			# Linux stamps files with the coarse clock, up to one tick behind: a
+			# measurement inside this machine's build sandbox puts a freshly created
+			# file ~5.5 ms older than the `now()` value (HZ=100), so `64x64/apps` is
+			# judged no newer than the cache, the cache is trusted, and the lookup
+			# misses. Upstream v5.7.0 keeps both the test and the cache logic, so this
+			# is a machine-timing flake and not a noctalia defect worth patching: run
+			# the other 188 tests and exempt this one.
+			disabledTests = (old.disabledTests or []) ++ ["icon_resolver_cache"];
 		});
 	};
 
