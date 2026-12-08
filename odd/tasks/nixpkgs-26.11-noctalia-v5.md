@@ -163,13 +163,22 @@ haber construido.
   roto el desbloqueo en gear5th.
 - L7 (decisión derivada de L6): se reescribe S5 para no unificar en `login`, y se añade T9; T4
   queda absorbida por T9.
+- L11 (evidencia del artefacto compilado, 2026-12-08): el binario construido con el servicio PAM
+  horneado es `/nix/store/b1w7mn21cd8z9k7fz2mwv4mdmpdyb6j7-noctalia-5.6.0` y su
+  `libexec/noctalia/noctalia-pam-helper` contiene la cadena `noctalia-lock` (comprobado con
+  `strings`), no el `login` del paquete por defecto. El wrapper que lo lanza es
+  `/nix/store/hjzm97jfjd10hbij6pwjgg9g16mf6xsr-niri-26.04`, y `nix flake check` vuelve a pasar
+  sobre el árbol final. Queda verificado todo lo verificable sin sesión gráfica; el arranque y las
+  pruebas en sesión siguen en T8.
 - L10 (decisión del usuario, 2026-12-08): ante la pregunta de T6 eligió "Desactivarlo y dejar la
   actualización manual". Se implementa S8 con `system.autoUpgrade.enable = false` y el flujo manual
   documentado en `docs/chopper.md`.
 - L9 (commits y verificación, 2026-12-08): unidad 1 en `d2c822f` (flake, noctalia v5, atajos de
-  niri, docs), 384 líneas; unidad 2 en `0471e4e` (PAM por host con un solo binario, scripts y
-  docs), 38 líneas. Total de la rama: 422 líneas, por lo que el límite de revisión de ~400 líneas
-  queda cruzado aquí: lo que siga debe ir como rebanada aparte (T6 y la verificación final).
+  niri, docs), 384 líneas; unidad 2 en `0471e4e` (PAM con un solo binario y servicio declarado,
+  scripts y docs); unidad 3 en `a491b4d` (autoUpgrade off y flujo manual documentado, T6/S8).
+  Total de la rama: 467 líneas, por encima del límite de revisión de ~400 líneas, cruzado aquí:
+  lo que siga se entrega como rebanada aparte (la verificación final T8 no añade archivos, solo
+  evidencia).
   T5 verificado con dry-run de `homeConfigurations.gear5th.activationPackage`: 59 derivaciones
   locales y 719 rutas de descarga (1.5 GiB), sin errores de evaluación. En el camino quedó
   constancia de que el pin de nixpkgs trae un alias eliminado (`pkgs.kanidm`), que solo se fuerza
