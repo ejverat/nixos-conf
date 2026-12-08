@@ -229,6 +229,12 @@ After a kernel or NVIDIA jump, prefer `nixos-rebuild boot` and a reboot over a
 live switch: the driver and the compositor are then swapped at boot instead of
 under a running session.
 
+Every rebuild on this host needs `--flake`: plain `nixos-rebuild boot` (or
+`switch`) takes the channel path and dies with
+`file 'nixos-config' was not found in the Nix search path`, because the system is
+built from this flake and `/etc/nixos` is not its configuration. That is the same
+failure the `autoUpgrade` timer used to hit on every run.
+
 ## If the rebuild breaks
 
 ```sh
