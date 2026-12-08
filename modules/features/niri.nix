@@ -78,10 +78,6 @@
 
 	perSystem = { config, pkgs, lib, self', ... }: 
 	let
-		noctaliaCmd = lib.getExe self'.packages.myNoctalia;
-		# Every panel, launcher and OSD lives behind noctalia's IPC, so the binds
-		# below stay one line each and share the exact same executable path.
-		noctaliaIpc = call: "${noctaliaCmd} ipc call ${call}";
 		# niri's hotkey overlay prints the raw command of a spawn bind, and every
 		# command here is an absolute store path. spawnSh attaches the title the
 		# overlay should show instead of the path; a null title keeps the bind out
@@ -101,6 +97,17 @@
 			content."spawn-sh" = cmd;
 		});
 		terminalCmd = lib.getExe pkgs.wezterm;
+
+		# The noctalia binary both hosts use. It is built with the minimal
+		# `noctalia-lock` PAM service (modules/features/noctalia.nix): the package
+		# default (`login`) only works where the login stack's modules exist, which is
+		# not the case on gear5th/Debian, where that stack references pam_cap and
+		# pam_systemd -- modules nixpkgs' pam does not ship.
+		noctaliaCmd = lib.getExe self'.packages.noctaliaLock;
+		# Every panel, launcher and OSD lives behind noctalia's IPC, so the binds
+		# below stay one line each and share the exact same executable path. v5 uses
+		# `noctalia msg <command>`; the v4 `noctalia ipc call ...` form is gone.
+		noctaliaIpc = call: "${noctaliaCmd} msg ${call}";
 	in
 	{
 		# Flake-level handle on the GL drivers package the /run/opengl-driver
@@ -164,25 +171,34 @@
         binds = {
           # Shell: launcher, panels and the on-screen displays.
           "Mod+Shift+Slash".show-hotkey-overlay = (_: {});
-          "Mod+D" = spawnSh "Run an application" (noctaliaIpc "launcher toggle");
-          "Mod+B" = spawnSh "Clipboard history" (noctaliaIpc "launcher clipboard");
-          "Mod+A" = spawnSh "Control center" (noctaliaIpc "controlCenter toggle");
-          "Mod+N" = spawnSh "Notification history" (noctaliaIpc "notifications toggleHistory");
-          "Mod+Shift+N" = spawnSh "Toggle do not disturb" (noctaliaIpc "notifications toggleDND");
-          "Mod+Shift+B" = spawnSh "Toggle the bar" (noctaliaIpc "bar toggle");
-          "Mod+Shift+D" = spawnSh "Toggle dark mode" (noctaliaIpc "darkMode toggle");
-          "Mod+Shift+T" = spawnSh "Toggle the idle inhibitor" (noctaliaIpc "idleInhibitor toggle");
+          "Mod+D" = spawnSh "Run an application" (noctaliaIpc "panel-toggle launcher");
+          "Mod+B" = spawnSh "Clipboard history" (noctaliaIpc "panel-toggle clipboard");
+          "Mod+A" = spawnSh "Control center" (noctaliaIpc "panel-toggle control-center");
+          # v5 has no notifications panel (the panel id list is in the comment on
+          # Mod+Alt+C below): this opens the control center on its notifications tab.
+          "Mod+N" = spawnSh "Notification history" (noctaliaIpc "panel-toggle control-center notifications");
+          "Mod+Shift+N" = spawnSh "Toggle do not disturb" (noctaliaIpc "notification-dnd-toggle");
+          "Mod+Shift+B" = spawnSh "Toggle the bar" (noctaliaIpc "bar-toggle");
+          "Mod+Shift+D" = spawnSh "Toggle dark mode" (noctaliaIpc "theme-mode-toggle");
+          "Mod+Shift+T" = spawnSh "Toggle the idle inhibitor" (noctaliaIpc "caffeine-toggle");
           "Mod+Shift+M" = spawnSh "Media player panel" (noctaliaIpc "media toggle");
           # These three panels stay out of the hotkey overlay (null title): the
           # control center on Mod+A already exposes bluetooth, network and the
           # calendar, and the overlay has no room for them on the 768px panel.
-          "Mod+Alt+B" = spawnSh null (noctaliaIpc "bluetooth togglePanel");
-          "Mod+Alt+N" = spawnSh null (noctaliaIpc "network togglePanel");
-          "Mod+Alt+C" = spawnSh null (noctaliaIpc "calendar toggle");
+          # v4 opened the bluetooth panel; v5 has no such panel, so this toggles the
+          # radio instead.
+          "Mod+Alt+B" = spawnSh null (noctaliaIpc "bluetooth-toggle");
+          # v4 opened the network panel; v5 has no such panel, so this toggles wifi.
+          "Mod+Alt+N" = spawnSh null (noctaliaIpc "wifi-toggle");
+          # v5 has no calendar panel: the panel id list from the binary is
+          # clipboard, control-center, launcher, polkit, session, setup-wizard,
+          # test, tray-drawer, wallpaper. The calendar is a control-center tab, and
+          # upstream's clock widget uses exactly this command for its left click.
+          "Mod+Alt+C" = spawnSh null (noctaliaIpc "panel-toggle control-center calendar");
 
           # Session: lock, log out, monitors and the shortcut inhibitor.
-          "Super+Alt+L" = spawnSh "Lock the screen" (noctaliaIpc "lockScreen lock");
-          "Mod+Shift+X" = spawnSh "Session menu" (noctaliaIpc "sessionMenu toggle");
+          "Super+Alt+L" = spawnSh "Lock the screen" (noctaliaIpc "session lock");
+          "Mod+Shift+X" = spawnSh "Session menu" (noctaliaIpc "panel-toggle session");
           "Mod+Shift+E".quit = (_: {});
           "Ctrl+Alt+Delete".quit = (_: {});
           "Mod+Shift+P".power-off-monitors = (_: {});
@@ -196,7 +212,7 @@
           "Print".screenshot = (_: {});
           "Ctrl+Print".screenshot-screen = (_: {});
           "Alt+Print".screenshot-window = (_: {});
-          "Mod+Shift+S" = spawnSh "Screenshot and annotation tools" (noctaliaIpc "plugin:screen-toolkit toggle");
+          "Mod+Shift+S" = spawnSh "Screenshot and annotation tools" (noctaliaIpc "screenshot-region");
 
           # Accessibility: screen reader, usable from the lock screen.
           "Super+Alt+S" = spawnShLocked "Toggle the screen reader: orca" "pkill orca || exec orca";
@@ -311,7 +327,9 @@
           "XF86AudioLowerVolume" = spawnShLocked null "wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%-";
           "XF86AudioMute" = spawnShLocked null "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
           "XF86AudioMicMute" = spawnShLocked null "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle";
-          "XF86AudioPlay" = spawnShLocked null (noctaliaIpc "media playPause");
+          # v5 dropped v4's `media playPause`; `media toggle` is its replacement and
+          # the key already toggled, so its behaviour is unchanged.
+          "XF86AudioPlay" = spawnShLocked null (noctaliaIpc "media toggle");
           "XF86AudioStop" = spawnShLocked null (noctaliaIpc "media stop");
           "XF86AudioPrev" = spawnShLocked null (noctaliaIpc "media previous");
           "XF86AudioNext" = spawnShLocked null (noctaliaIpc "media next");
@@ -319,8 +337,8 @@
           # Brightness goes through noctalia for the on-screen display, which
           # makes brightnessctl a dependency of this config (see the packages
           # in both host layers).
-          "XF86MonBrightnessUp" = spawnShLocked null (noctaliaIpc "brightness increase");
-          "XF86MonBrightnessDown" = spawnShLocked null (noctaliaIpc "brightness decrease");
+          "XF86MonBrightnessUp" = spawnShLocked null (noctaliaIpc "brightness-up");
+          "XF86MonBrightnessDown" = spawnShLocked null (noctaliaIpc "brightness-down");
 
           # Sizing: 5% steps on the familiar keys, 10% steps on niri's defaults.
           "Mod+Ctrl+H".set-column-width = "-5%";

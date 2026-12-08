@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # fix-pam-unix-chkpwd.sh — make PAM password checks work for user processes on
-# a non-NixOS host (gear5th), so the noctalia/quickshell lock screen accepts the
+# a non-NixOS host (gear5th), so the noctalia v5 lock screen accepts the
 # password.
 #
 # nixpkgs' pam_unix.so has the setuid helper path compiled in as
@@ -9,7 +9,7 @@
 # creates. On Debian it does not exist, so a non-root PAM conversation cannot
 # read /etc/shadow and every authentication fails:
 #
-#   niri lock (noctalia -> Quickshell.Services.Pam) -> "wrong password"
+#   noctalia's lock screen (its pam helper) -> "wrong password"
 #
 # This script installs a persistent setuid-root copy of nixpkgs' unix_chkpwd,
 # links it at the compiled-in path (via tmpfiles.d, because /run is tmpfs) and
@@ -86,7 +86,7 @@ echo "[+] persisted $TMPFILES"
 # nixpkgs' pam does not ship, e.g. pam_cap and pam_systemd).
 if [ ! -e "$PAM_SERVICE_FILE" ]; then
     cat > "$PAM_SERVICE_FILE" <<'EOF'
-# Minimal PAM service for the noctalia/quickshell lock screen.
+# Minimal PAM service for the noctalia v5 lock screen.
 # Uses nixpkgs' pam_unix, whose setuid helper is
 # /run/wrappers/bin/unix_chkpwd (installed by
 # nixos-conf/scripts/fix-pam-unix-chkpwd.sh).
@@ -111,7 +111,7 @@ cat <<EOF
     If it still fails, the locker's log is in the niri user unit journal:
       journalctl --user -u niri -e | grep -i -E 'pam|auth'
 
-    The locker uses $PAM_SERVICE when NOCTALIA_PAM_SERVICE is exported by the
-    session (set in the noctalia home module) and falls back to 'login'
-    otherwise; both work with the helper installed.
+    noctalia v5 resolves its PAM service at build time (meson option
+    pam_service); the binary this repo builds uses $PAM_SERVICE
+    (modules/features/noctalia.nix), so this file is required, not optional.
 EOF

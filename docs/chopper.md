@@ -26,7 +26,7 @@ wipe* has to come from a backup.
 | SSH **host** key | `/etc/ssh/ssh_host_ed25519_key` (+ `.pub`) | it *is* the sops age identity; restoring it keeps the secrets decryptable |
 | User SSH keys | `~/.ssh/` | GitHub push/pull |
 | pi runtime | `~/.pi/` | not in the repo: agent settings, `mcp.json`, `npm/`, sessions, gentle-ai model-routing profiles |
-| Noctalia runtime settings | `~/.config/noctalia/settings.json` | user-owned runtime state; the repo keeps a synced snapshot in `modules/features/noctalia.json` |
+| Noctalia v5 runtime state | `~/.local/state/noctalia/settings.toml` | user-owned runtime state; the archived v4 snapshot in `modules/features/noctalia-v4-settings.json` is reference only |
 | This repo | `~/nixos-conf` | everything else lives here (pushed to GitHub) |
 
 ## Fresh install
@@ -85,7 +85,7 @@ git commit -am "chore(secrets): add the new chopper recipient" && git push
 
 ```sh
 cp -a <backup>/.pi ~/
-cp -a <backup>/noctalia-settings.json ~/.config/noctalia/settings.json
+mkdir -p ~/.local/state/noctalia && cp -a <backup>/noctalia-settings.toml ~/.local/state/noctalia/settings.toml
 ```
 
 ### 5. Verify
@@ -205,6 +205,35 @@ suspend/resume cycle **and** a hotplug before believing it is fixed.
 Nothing user-facing: NixOS owns the system, home-manager owns the user layer.
 Outside Nix are only the backup items above and the encrypted secrets file, which
 lives in this repo.
+
+## Updating the pins
+
+`system.autoUpgrade` is deliberately off. This host is a flake configuration and
+the upgrade unit builds from a channel, looking for
+`/etc/nixos/configuration.nix`; it failed on every run while the lock stayed put
+for months. Updating is a deliberate, reviewable step instead:
+
+```sh
+cd ~/nixos-conf
+nix flake update nixpkgs home-manager sops-nix   # or a full `nix flake update`
+nix flake check
+sudo nixos-rebuild switch --flake .#chopper      # or `boot` plus a reboot
+```
+
+The three inputs that carry the system are `nixpkgs` (a release branch),
+`home-manager` (its matching release branch) and `sops-nix`. The dedicated pins
+(`nixpkgs-pi`, `nixpkgs-orca`, `nixpkgs-pnpm`) stay where they are on purpose:
+move them only when the thing each one pins needs to move.
+
+After a kernel or NVIDIA jump, prefer `nixos-rebuild boot` and a reboot over a
+live switch: the driver and the compositor are then swapped at boot instead of
+under a running session.
+
+Every rebuild on this host needs `--flake`: plain `nixos-rebuild boot` (or
+`switch`) takes the channel path and dies with
+`file 'nixos-config' was not found in the Nix search path`, because the system is
+built from this flake and `/etc/nixos` is not its configuration. That is the same
+failure the `autoUpgrade` timer used to hit on every run.
 
 ## If the rebuild breaks
 
