@@ -42,7 +42,7 @@ nixos-26.11 y contra la documentación upstream:
 | Mod+Shift+M | `media toggle` | `media toggle` |
 | Mod+Alt+B | `bluetooth togglePanel` | `bluetooth-toggle` (a confirmar: v4 abría panel, v5 alterna radio) |
 | Mod+Alt+N | `network togglePanel` | `wifi-toggle` (a confirmar: v4 abría panel, v5 alterna radio) |
-| Mod+Alt+C | `calendar toggle` | `panel-toggle control-center` (a confirmar) |
+| Mod+Alt+C | `calendar toggle` | `panel-toggle control-center calendar` (verificado) |
 | Super+Alt+L | `lockScreen lock` | `session lock` |
 | Mod+Shift+X | `sessionMenu toggle` | `panel-toggle session` |
 | Mod+Shift+S | `plugin:screen-toolkit toggle` | `screenshot-region` |
@@ -53,9 +53,15 @@ nixos-26.11 y contra la documentación upstream:
 | XF86MonBrightnessUp | `brightness increase` | `brightness-up` |
 | XF86MonBrightnessDown | `brightness decrease` | `brightness-down` |
 
-Los cuatro atajos marcados "a confirmar" no tienen equivalente documentado con certeza: v5 no
-publica la lista de ids de panel/pestañas. Se implementan con el mejor candidato y se verifican
-en la primera sesión v5; si el id no existe, el comando falla sin dañar nada y se corrige.
+Estado de los cuatro atajos que se marcaron "a confirmar" (resuelto el 2026-12-08, en la primera
+sesión v5 y con evidencia del propio binario): el historial de notificaciones (
+`panel-toggle control-center notifications`) funciona; el calendario no tenía un panel propio
+—el binario lista los ids disponibles (`clipboard, control-center, launcher, polkit, session,
+setup-wizard, test, tray-drawer, wallpaper`) y `example.toml` declara `[control_center.calendar]`
+como pestaña— así que pasa a `panel-toggle control-center calendar`, que es además el comando que
+la documentación upstream del widget de reloj usa para su clic izquierdo; bluetooth y red
+conservan `bluetooth-toggle` y `wifi-toggle`, que existen pero alternan la radio en vez de abrir
+un panel, porque v5 no ofrece panel para ellos.
 
 S5. PAM: la v5 resuelve el servicio PAM en tiempo de compilación (opción meson `pam_service`,
 declarada en `meson_options.txt` con valor por defecto `login`), así que el nombre del servicio
@@ -163,6 +169,12 @@ haber construido.
   roto el desbloqueo en gear5th.
 - L7 (decisión derivada de L6): se reescribe S5 para no unificar en `login`, y se añade T9; T4
   queda absorbida por T9.
+- L12 (prueba en sesión, 2026-12-08, reportada por el usuario): "El unico atajo que no funciono es
+  el del calendario". El resto de la migración quedó bien en la sesión v5: lockscreen, paneles y los
+  otros tres atajos. Se reabre T3 para corregir solo esa fila de S4: la causa no era el id de un
+  panel sino la forma del comando, porque el calendario es una pestaña del centro de control
+  (`[control_center.calendar]` en `example.toml`, y `panel-toggle control-center calendar` en la
+  documentación del widget de reloj). `Mod+Alt+C` pasa a esa forma.
 - L11 (evidencia del artefacto compilado, 2026-12-08): el binario construido con el servicio PAM
   horneado es `/nix/store/b1w7mn21cd8z9k7fz2mwv4mdmpdyb6j7-noctalia-5.6.0` y su
   `libexec/noctalia/noctalia-pam-helper` contiene la cadena `noctalia-lock` (comprobado con

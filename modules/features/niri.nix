@@ -188,8 +188,11 @@
           "Mod+Alt+B" = spawnSh null (noctaliaIpc "bluetooth-toggle");
           # v4 opened the network panel; the v5 candidate toggles wifi instead, to confirm in session.
           "Mod+Alt+N" = spawnSh null (noctaliaIpc "wifi-toggle");
-          # v5 does not document the calendar panel id; candidate, to confirm in session.
-          "Mod+Alt+C" = spawnSh null (noctaliaIpc "panel-toggle control-center");
+          # v5 has no calendar panel: the panel id list from the binary is
+          # clipboard, control-center, launcher, polkit, session, setup-wizard,
+          # test, tray-drawer, wallpaper. The calendar is a control-center tab, and
+          # upstream's clock widget uses exactly this command for its left click.
+          "Mod+Alt+C" = spawnSh null (noctaliaIpc "panel-toggle control-center calendar");
 
           # Session: lock, log out, monitors and the shortcut inhibitor.
           "Super+Alt+L" = spawnSh "Lock the screen" (noctaliaIpc "session lock");
