@@ -24,7 +24,7 @@ When something breaks instead of being rebuilt, go to
 |------|------|-----|
 | SSH user key | `~/.ssh/id_ed25519` (+ `.pub`) | it *is* this host's sops age identity |
 | pi runtime | `~/.pi/` | agent settings, `mcp.json`, `npm/`, sessions, gentle-ai profiles |
-| optional | `~/.config/noctalia/settings.json` | home-manager renders it from `modules/features/noctalia.json`, so a backup is optional |
+| optional | `~/.local/state/noctalia/settings.toml` | noctalia v5 runtime state; home-manager does not manage it, so a backup is optional |
 
 `~/.dotfiles` is **not** needed any more: home-manager materializes it from the
 repo (the manual checkout is retired).
@@ -73,7 +73,7 @@ If the username is not `ejverat`, edit `modules/hosts/gear5th/default.nix`
 
 ```sh
 ./scripts/fix-opengl-driver.sh     # recreates the /run/opengl-driver tree nixpkgs' libgbm + glvnd expect
-./scripts/fix-pam-unix-chkpwd.sh   # setuid helper + /etc/pam.d/noctalia-lock so the lock screen authenticates
+./scripts/fix-pam-unix-chkpwd.sh   # setuid helper the lock screen needs on Debian
 ./scripts/seed-gentle-profiles.sh  # gentle-profile script + model-routing profiles
 ```
 

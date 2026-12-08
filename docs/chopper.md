@@ -26,7 +26,7 @@ wipe* has to come from a backup.
 | SSH **host** key | `/etc/ssh/ssh_host_ed25519_key` (+ `.pub`) | it *is* the sops age identity; restoring it keeps the secrets decryptable |
 | User SSH keys | `~/.ssh/` | GitHub push/pull |
 | pi runtime | `~/.pi/` | not in the repo: agent settings, `mcp.json`, `npm/`, sessions, gentle-ai model-routing profiles |
-| Noctalia runtime settings | `~/.config/noctalia/settings.json` | user-owned runtime state; the repo keeps a synced snapshot in `modules/features/noctalia.json` |
+| Noctalia v5 runtime state | `~/.local/state/noctalia/settings.toml` | user-owned runtime state; the archived v4 snapshot in `modules/features/noctalia-v4-settings.json` is reference only |
 | This repo | `~/nixos-conf` | everything else lives here (pushed to GitHub) |
 
 ## Fresh install
@@ -85,7 +85,7 @@ git commit -am "chore(secrets): add the new chopper recipient" && git push
 
 ```sh
 cp -a <backup>/.pi ~/
-cp -a <backup>/noctalia-settings.json ~/.config/noctalia/settings.json
+mkdir -p ~/.local/state/noctalia && cp -a <backup>/noctalia-settings.toml ~/.local/state/noctalia/settings.toml
 ```
 
 ### 5. Verify

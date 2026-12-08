@@ -49,7 +49,7 @@ breaks.
 Runtime materialization (symlinks into the nix store, created by
 home-manager): `~/.dotfiles/config/{nvim,tmux,wezterm}`,
 `~/.dotfiles/home/.zshrc`, `~/.dotfiles/utilities/cht.sh`,
-`~/.config/wezterm/wezterm.lua`, `~/.config/noctalia/settings.json`,
+`~/.config/wezterm/wezterm.lua`,
 `~/.oh-my-zsh`, `~/.oh-my-zsh-custom/...`, `~/.zsh/zsh-autosuggestions`,
 `~/powerlevel10k`.
 
@@ -87,7 +87,7 @@ getent passwd "$USER" | cut -d: -f7      # expect /home/ejverat/.nix-profile/bin
 grep -c "$HOME/.nix-profile/bin/zsh" /etc/shells   # registered for chsh
 ~/.nix-profile/bin/home-manager --version
 nix flake show "path:$HOME/nixos-conf" --json >/dev/null   # flake evaluates
-ls -l ~/.dotfiles/config/nvim ~/.config/noctalia/settings.json   # symlinks
+ls -l ~/.dotfiles/config/nvim   # symlink
 readlink ~/.config/nvim                  # must be empty: a real dir, not a symlink
 cd ~/nixos-conf && ./scripts/nvim-lock.sh check          # "in sync"
 cd ~/nixos-conf && git status --short && git branch --show-current
@@ -121,8 +121,7 @@ verifies that the key managed paths really are symlinks.
 ### 6.1 `home-manager switch` / activation fails with "existing file is in the way"
 **Cause:** a leftover real file/dir at a path home-manager wants to symlink
 (e.g. an old `~/.dotfiles` checkout, apt oh-my-zsh, `~/.config/wezterm`,
-`~/powerlevel10k`, `~/.zsh/zsh-autosuggestions`,
-`~/.config/noctalia/settings.json`).
+`~/powerlevel10k`, `~/.zsh/zsh-autosuggestions`).
 **Fix:** move the path aside, never delete it.
 
 `scripts/bootstrap-gear5th.sh` does this automatically: its activation step
@@ -274,26 +273,28 @@ the profile; never `npm i -g` anything on this machine (the nix profile owns
 
 ### 6.6 Noctalia launcher (`Mod+D`) or lock does nothing
 ```sh
-ls -l ~/.config/noctalia/settings.json        # must exist (symlink)
-command -v wl-paste cliphist                  # clipboard helpers wanted by settings
-systemctl --user status noctalia-shell        # the shell is a systemd user unit
+noctalia msg --help                          # v5 CLI is alive
+command -v wl-paste cliphist                 # clipboard helpers the clipboard panel wants
+systemctl --user status noctalia             # the shell supervisor is a systemd user unit
 ```
-The repo file `modules/features/noctalia.json` holds the settings; the
-runtime file is the raw settings object. If only clipboard features are dead,
-install helpers (apt or nix).
+The v4 settings snapshot `modules/features/noctalia-v4-settings.json` is
+archived reference only. noctalia v5 keeps its declarative config in
+`~/.config/noctalia/config.toml` and its runtime state in
+`~/.local/state/noctalia/settings.toml`; neither is managed by home-manager.
+If only clipboard features are dead, install helpers (apt or nix).
 
 If **every** panel is dead — no bar, and the launcher and lock both do
 nothing — the shell process is gone. niri starts the first copy from its own
-`spawn-at-startup`; `noctalia-shell.service` is a supervisor that revives the
+`spawn-at-startup`; `noctalia.service` is a supervisor that revives the
 shell a few seconds after it dies. It does not own the launch, because
 removing the spawn would change `niri.service` and make a live switch restart
 the compositor:
 
 ```sh
-systemctl --user status noctalia-shell          # the supervisor's state
-journalctl --user -u noctalia-shell -e           # its log
-pkill -f 'quickshell -p .*noctalia-shell'        # the supervisor revives it
-coredumpctl list quickshell                     # the crash, if coredumps are on
+systemctl --user status noctalia                 # the supervisor's state
+journalctl --user -u noctalia -e                 # its log
+pkill -f 'bin/noctalia'                          # the supervisor revives it
+coredumpctl list noctalia                        # the crash, if coredumps are on
 ```
 
 `coredumpctl` needs `systemd-coredump`, which the Debian system layer installs
@@ -381,8 +382,7 @@ always fails.
 ```sh
 ls -l /run/wrappers/bin/unix_chkpwd          # must exist and be setuid
 ls -l /usr/local/libexec/nix-unix_chkpwd     # -rwsr-xr-x root root
-ls -l /etc/pam.d/noctalia-lock               # minimal service
-cd ~/nixos-conf && ./scripts/fix-pam-unix-chkpwd.sh   # creates/repairs all three
+cd ~/nixos-conf && ./scripts/fix-pam-unix-chkpwd.sh   # creates/repairs both
 journalctl --user -u niri -e | grep -i -E 'pam|auth'  # locker log if it still fails
 ```
 

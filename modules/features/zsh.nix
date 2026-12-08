@@ -74,11 +74,12 @@ in {
     zshCommon = {
       inherit pkgs;
       # User config plugins/aliases come from the vendored dotfiles, same as
-      # chopper ($HOME/.dotfiles/home/.zshrc).
+      # chopper ($HOME/.dotfiles/home/.zshrc). noctalia v5 keeps its declarative
+      # config in ~/.config/noctalia/config.toml and writes runtime state to
+      # ~/.local/state/noctalia/settings.toml, so the v4 sync-noctalia alias is gone.
       zshrc.content = ''
         export ZSH_CUSTOM="$HOME/.oh-my-zsh-custom"
         typeset -g POWERLEVEL9K_INSTANT_PROMPT=quiet
-        alias sync-noctalia='nix run ~/nixos-conf#sync-noctalia'
         source "$HOME/.dotfiles/home/.zshrc"
       '';
       skipGlobalRC = true;
@@ -152,10 +153,6 @@ in {
         if [ -r "$HOME/${paths.providerKeysEnvPortable}" ]; then
           . "$HOME/${paths.providerKeysEnvPortable}"
         fi
-        # Minimal PAM service for the noctalia lock screen (created by
-        # scripts/fix-pam-unix-chkpwd.sh); the default 'login' stack also works
-        # once the setuid unix_chkpwd helper exists.
-        export NOCTALIA_PAM_SERVICE="noctalia-lock"
       '';
       zshrc.content = zshCommon.zshrc.content + ''
         # Portable session: no display manager on Debian can launch a
