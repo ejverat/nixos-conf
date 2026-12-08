@@ -30,7 +30,10 @@
 		# change niri.service and make a live switch restart the compositor.
 		noctaliaSupervisor = pkgs.writeShellScript "noctalia-supervisor" ''
 			sleep 5
-			until ! ${pkgs.procps}/bin/pgrep -f 'bin/noctalia' >/dev/null 2>&1; do sleep 3; done
+			# Anchored to the exact store path on purpose: a loose `bin/noctalia`
+			# pattern could match an unrelated process and leave the shell dead
+			# forever, since a false match reads as "still alive".
+			until ! ${pkgs.procps}/bin/pgrep -f "^${lib.getExe noctalia}" >/dev/null 2>&1; do sleep 3; done
 			exec "${lib.getExe noctalia}"
 		'';
 	in {

@@ -386,7 +386,10 @@ cd ~/nixos-conf && ./scripts/fix-pam-unix-chkpwd.sh   # creates/repairs both
 journalctl --user -u niri -e | grep -i -E 'pam|auth'  # locker log if it still fails
 ```
 
-Re-run the script after nixpkgs lock updates (the store hash changes).
+Re-run the script after nixpkgs lock updates: the store hash of the helper changes,
+and the setuid copy has to be refreshed with it. The `/etc/pam.d/noctalia-lock` file
+it writes is required, not optional: noctalia v5 resolves the PAM service when the
+shell is built, and the binary this repo builds asks for that service by name.
 
 ### 6.12 GDM does not start at boot
 

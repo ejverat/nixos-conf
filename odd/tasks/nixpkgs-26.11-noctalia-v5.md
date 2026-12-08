@@ -169,6 +169,22 @@ haber construido.
   roto el desbloqueo en gear5th.
 - L7 (decisión derivada de L6): se reescribe S5 para no unificar en `login`, y se añade T9; T4
   queda absorbida por T9.
+- L14 (revisión nativa, 2026-12-08): lineage `review-4e6a31c6fa639d70`, tier high, cuatro lentes
+  (risk, resilience, readability, reliability) sobre el rango commiteado `main..HEAD` — 15
+  archivos, 1767 líneas —; resultado **approved** y autoridad quemada
+  (`gentle-ai.review-acknowledged/v1`). Seis hallazgos **no bloqueantes**, ninguno abrió corrección:
+  R2-001 y R2-002 (comentarios obsoletos en `niri.nix:177` y `:187` después de confirmarse los
+  atajos), R2-003 (`docs/gear5th-support.md:385`, aclarar que el archivo de servicio es requisito),
+  R3-001 y R4-media-command-collapse (`niri.nix:328`, la equivalencia de `media toggle` con el
+  `playPause` de v4) y R4-supervisor-liveness-probe (`noctalia.nix:33`, la sonda `pgrep` del
+  supervisor, demasiado laxa para una comprobación de vida). Los seis se corrigen o documentan como
+  trabajo posterior en la misma rama. La entrega sigue la política ordinaria del repositorio:
+  merge, push y PR son decisión del usuario.
+- L13 (cierre, 2026-12-08): el usuario confirma en sesión que todos los atajos funcionan, con la
+  corrección del calendario aplicada. T8 queda cerrada: `nix flake check` en verde, configuración
+  de chopper y home de gear5th evaluadas y construidas, sistema nuevo arrancado y comportamiento en
+  sesión verificado (lockscreen, paneles y los veintiún atajos de noctalia). Nada pendiente de
+  verificación; la rama queda lista para que el usuario decida merge, push o PR.
 - L12 (prueba en sesión, 2026-12-08, reportada por el usuario): "El unico atajo que no funciono es
   el del calendario". El resto de la migración quedó bien en la sesión v5: lockscreen, paneles y los
   otros tres atajos. Se reabre T3 para corregir solo esa fila de S4: la causa no era el id de un

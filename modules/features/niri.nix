@@ -174,7 +174,8 @@
           "Mod+D" = spawnSh "Run an application" (noctaliaIpc "panel-toggle launcher");
           "Mod+B" = spawnSh "Clipboard history" (noctaliaIpc "panel-toggle clipboard");
           "Mod+A" = spawnSh "Control center" (noctaliaIpc "panel-toggle control-center");
-          # v5 does not document the panel id for notification history; candidate, to confirm in session.
+          # v5 has no notifications panel (the panel id list is in the comment on
+          # Mod+Alt+C below): this opens the control center on its notifications tab.
           "Mod+N" = spawnSh "Notification history" (noctaliaIpc "panel-toggle control-center notifications");
           "Mod+Shift+N" = spawnSh "Toggle do not disturb" (noctaliaIpc "notification-dnd-toggle");
           "Mod+Shift+B" = spawnSh "Toggle the bar" (noctaliaIpc "bar-toggle");
@@ -184,9 +185,10 @@
           # These three panels stay out of the hotkey overlay (null title): the
           # control center on Mod+A already exposes bluetooth, network and the
           # calendar, and the overlay has no room for them on the 768px panel.
-          # v4 opened the bluetooth panel; the v5 candidate toggles the radio instead, to confirm in session.
+          # v4 opened the bluetooth panel; v5 has no such panel, so this toggles the
+          # radio instead.
           "Mod+Alt+B" = spawnSh null (noctaliaIpc "bluetooth-toggle");
-          # v4 opened the network panel; the v5 candidate toggles wifi instead, to confirm in session.
+          # v4 opened the network panel; v5 has no such panel, so this toggles wifi.
           "Mod+Alt+N" = spawnSh null (noctaliaIpc "wifi-toggle");
           # v5 has no calendar panel: the panel id list from the binary is
           # clipboard, control-center, launcher, polkit, session, setup-wizard,
@@ -325,6 +327,8 @@
           "XF86AudioLowerVolume" = spawnShLocked null "wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%-";
           "XF86AudioMute" = spawnShLocked null "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
           "XF86AudioMicMute" = spawnShLocked null "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle";
+          # v5 dropped v4's `media playPause`; `media toggle` is its replacement and
+          # the key already toggled, so its behaviour is unchanged.
           "XF86AudioPlay" = spawnShLocked null (noctaliaIpc "media toggle");
           "XF86AudioStop" = spawnShLocked null (noctaliaIpc "media stop");
           "XF86AudioPrev" = spawnShLocked null (noctaliaIpc "media previous");
