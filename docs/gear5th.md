@@ -137,12 +137,19 @@ Two things the flake cannot do for you:
    into `~/.config/lan-mouse/config.toml`, which is why that file is seeded once
    and never managed by Nix.
 
-mDNS is not guaranteed on Debian, so check that the peer's `.local` name resolves
-(needs avahi + libnss-mdns):
+mDNS on Debian needs avahi + libnss-mdns, but that module only reaches Debian's
+own glibc: every Nix package here (lan-mouse, the browsers) runs nixpkgs' glibc,
+which does not search `/usr/lib/x86_64-linux-gnu`, so this check can pass while a
+Nix-packaged peer still cannot resolve `.local`:
 
 ```sh
 getent hosts chopper.local
 ```
+
+`modules/hosts/gear5th/default.nix` puts `pkgs.nssmdns` on `LD_LIBRARY_PATH` for
+the session, for the systemd user manager and for the lan-mouse unit, and the
+browser launchers carry it themselves. The session half only applies to shells
+started after that switch, so re-login after changing it.
 
 If that fails, the `ips` list in the config is the fallback, and both hosts'
 addresses are DHCP leases that should be reserved on the router.
