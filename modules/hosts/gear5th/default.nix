@@ -10,10 +10,81 @@
   # Shared manual-import policy (allowUnfree). See modules/lib/_pkgs.nix.
   pkgs = (import ../../lib/_pkgs.nix) inputs.nixpkgs system;
 
+  # Browsers on this host are nixpkgs packages, so they run nixpkgs' glibc, and
+  # that glibc does not search Debian's /usr/lib/x86_64-linux-gnu for NSS modules
+  # (nixpkgs' glibc also ignores the host's ld.so cache and preload). Debian's own
+  # ssh, getent, ping and curl resolve `.local` names through apt's libnss-mdns;
+  # the browsers cannot, so the `mdns4_minimal` entry in /etc/nsswitch.conf never
+  # loads for them, resolution falls through to `dns`, and every `.local` name
+  # fails with ERR_NAME_NOT_RESOLVED while the terminal resolves it fine.
+  #
+  # Exporting the store's nss-mdns on LD_LIBRARY_PATH is enough for the browser's
+  # glibc to find the module; the shim below does that and then execs the packaged
+  # launcher. Same technique as the arduino-ide launcher in
+  # modules/features/arduino.nix.
+  #
+  # Measured on this host with Firefox 161.0.1 and Chromium 158.0.8127.107 over
+  # the LAN, against `dietpi.local` (192.168.1.118, Transmission on 9091):
+  #   packaged launcher, headless                 -> ERR_NAME_NOT_RESOLVED
+  #   the same launcher with the shim's env       -> page loads (401 auth page)
+  # Debian's /usr/bin/curl, /usr/bin/python3, ssh and ping resolve it either way.
+  #
+  # Both helpers are applied only where a browser is *installed*, never as an
+  # overlay on pkgs.firefox/pkgs.chromium: nixpkgs' electron, which pkgs.slack
+  # pulls in, calls `chromium.override { upstream-info = ...; }` and a
+  # symlinkJoin has no `override`, so an overlay there failed evaluation for the
+  # whole configuration. Every other consumer of those attributes stays intact.
+  # Host-local by construction: chopper (NixOS) never imports this file, and
+  # `services.avahi.nssmdns4` already wires the module for it.
+  mdnssScript = bin: pkg:
+    pkgs.writeShellScript "${bin}-mdnss" ''
+      export LD_LIBRARY_PATH=${pkgs.lib.makeLibraryPath [pkgs.nssmdns]}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+      exec ${pkgs.lib.getExe' pkg bin} "$@"
+    '';
+
+  # Every install path goes through this, including the launchers whose upstream
+  # package stays in the profile: `home.packages` is merged by buildEnv, which
+  # merges directories and rejects a bare file (`<script> is a file and can't be
+  # merged into an environment`), so the shim must live inside a `bin/` tree — the
+  # join below is that tree.
+  # The upstream browser with its launchers replaced by the shim, packaged as one
+  # derivation so its desktop entries, icons and every other file still come from
+  # upstream. Replacing the launcher instead of using `wrapProgram` is deliberate:
+  # nixpkgs' firefox launcher already execs a `bin/.firefox-wrapped`, and the shim
+  # keeps the real launcher address absolute, so nothing depends on `$0`'s
+  # directory.
+  wrapBrowser = pkg: bins:
+    pkgs.symlinkJoin {
+      name = "${pkg.name}-mdnss";
+      paths = [pkg];
+      postBuild = ''
+        ${pkgs.lib.concatMapStrings (bin: ''
+          rm -f "$out/bin/${bin}"
+          ln -s ${mdnssScript bin pkg} "$out/bin/${bin}"
+        '') bins}
+
+        # Some upstream desktop entries name the packaged binary by absolute path
+        # (Google Chrome does), and such a launch never sees the shim's
+        # LD_LIBRARY_PATH. Rebuild that directory from the upstream files with the
+        # paths pointed at this package's own bin, which is the shim. Rebuilt
+        # rather than edited in place because the joined directory can itself be a
+        # symlink into the read-only store (chromium's is), where nothing can be
+        # written; the sources are read from the upstream package directly.
+        if [ -d ${pkg}/share/applications ]; then
+          rm -rf "$out/share/applications"
+          install -d "$out/share/applications"
+          for f in ${pkg}/share/applications/*.desktop; do
+            [ -e "$f" ] || continue
+            sed "s|${pkg}/bin/|$out/bin/|g" "$f" > "$out/share/applications/$(basename "$f")"
+          done
+        fi
+      '';
+    };
+
   # Host identity and minimal base. Kept inline (not a separate .nix file):
   # import-tree turns every .nix under modules/ into a flake-parts module, and
   # a home-manager module like this one would be mis-evaluated there.
-  hostModule = { pkgs, flakeSelf, ... }: {
+  hostModule = { pkgs, lib, flakeSelf, ... }: {
     # The shared zsh module provides plugins/rc symlinks; the standalone host
     # installs the portable wrapper (it is also the login shell binary, so it
     # must stay in this profile for GC safety).
@@ -43,11 +114,44 @@
     # ~/.nix-profile/bin ahead of /usr/bin) and from `targets.genericLinux`, which
     # puts ~/.nix-profile/share in XDG_DATA_DIRS so launchers list this package's
     # `firefox.desktop`.
-    home.packages = with pkgs; [
-      firefox
-      git
-      ripgrep
-    ];
+    #
+    # firefox is installed here, so it is replaced outright: one package, no
+    # buildEnv collision and nothing that depends on PATH order. The shim only
+    # changes the launcher; `firefox.desktop` and the icons still come from the
+    # packaged browser.
+    home.packages =
+      with pkgs; [
+        (wrapBrowser firefox ["firefox"])
+        git
+        ripgrep
+      ]
+      ++ [
+        # chromium and google-chrome are installed by the shared home modules, which
+        # keep the upstream package in the list. `hiPrio` is the documented buildEnv
+        # mechanism for winning a per-file collision: this wrapped copy wins both the
+        # launchers and the desktop entries, so no GUI launch can fall back to an
+        # unshimmed binary, while upstream still supplies every non-colliding file.
+        (lib.hiPrio (wrapBrowser pkgs.chromium ["chromium" "chromium-browser"]))
+        (lib.hiPrio (wrapBrowser pkgs.google-chrome ["google-chrome" "google-chrome-stable"]))
+      ];
+
+    # Every other Nix binary on this host has the same defect the browsers were
+    # measured with (nixpkgs' git failed `dietpi.local` before this change), so the
+    # module path is exported for the whole session instead of wrapping tools one by
+    # one. That directory holds only libnss_*.so.2, so it cannot shadow anything
+    # else. Processes started by the systemd user manager do not inherit this,
+    # which is why the lan-mouse unit sets it explicitly below.
+    home.sessionVariables.LD_LIBRARY_PATH = lib.makeLibraryPath [pkgs.nssmdns];
+
+    # `home.sessionVariables` only reaches shells that source the profile script
+    # (and only shells started after the switch: the file guards itself with
+    # `__HM_SESS_VARS_SOURCED`, so every child of a shell that already sourced an
+    # older generation keeps the old environment). The systemd user manager reads
+    # `environment.d` instead, which is what niri runs under here, so declaring the
+    # same value there covers GUI applications started by the session. Both take
+    # effect on the next login, which is why the launchers above are wrapped as
+    # well: those work in the session that is already running.
+    systemd.user.sessionVariables.LD_LIBRARY_PATH = lib.makeLibraryPath [pkgs.nssmdns];
 
     # The other side of the KVM pair: gear5th sits to the right of chopper, so
     # chopper is the peer on the left. Seeded into
@@ -68,6 +172,15 @@
       # lease, so reserve it on the router rather than letting this list drift.
       ips = ["192.168.1.166"]
     '';
+
+    # lan-mouse's daemon is started by the systemd user manager from an absolute
+    # store path, so neither the session variable above nor a wrapped launcher in
+    # the profile reaches it: its own environment needs this host's Debian mDNS
+    # module for `chopper.local` to resolve. The `ips` fallback in the config above
+    # stays valid, it just stops being load-bearing. The unit belongs to the shared
+    # lan-mouse module (chopper-owned); this only adds the variable, host-locally.
+    systemd.user.services.lan-mouse.Service.Environment =
+      "LD_LIBRARY_PATH=${lib.makeLibraryPath [pkgs.nssmdns]}";
 
     # Exposes the `home-manager` CLI in the nix profile after the first
     # activation, so later switches are `home-manager switch --flake .#gear5th`.
