@@ -279,15 +279,23 @@
       enable = true;
       powerOnBoot = true;
       settings = {
-        General = {
-          Experimental = true;
-          FastConnectable = true;
-        };
+        # General is deliberately left at the BlueZ defaults. Experimental
+        # enables the AdvertisementMonitor machinery, which thrashes during BLE
+        # HID reconnects, and FastConnectable degrades BLE reconnection. Both
+        # left the Dactyl Manuform (ZMK, LE-only HID) in the state
+        # Connected=true / ServicesResolved=false: link up, no HID input, and no
+        # battery report, because both travel over GATT.
         Policy = {
           AutoEnable = true;
         };
       };
     };
+
+    # Intel BT: keep the controller out of USB autosuspend, which can suspend it
+    # mid-negotiation and abort GATT service discovery.
+    boot.extraModprobeConfig = ''
+      options btusb enable_autosuspend=0
+    '';
 
     services.upower.enable = true;
     services.asusd.enable = true;
