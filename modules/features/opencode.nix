@@ -10,8 +10,8 @@
       inherit pkgs;
       settings = {
         provider.openrouter.options.apiKey = "{env:OPENROUTER_API_KEY}";
-        model = "openrouter/anthropic/claude-sonnet-4-20250514";
-        small_model = "openrouter/anthropic/claude-haiku-4-5";
+        model = "openrouter/deepseek/deepseek-v4.1-flash";
+        small_model = "openrouter/deepseek/deepseek-v4-flash";
       };
     };
   };
