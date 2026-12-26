@@ -24,6 +24,7 @@
       self.nixosModules.ollama
       self.nixosModules.gimp
       self.nixosModules.libreoffice
+      self.nixosModules.yt-dlp
       self.nixosModules.deepseek-harness
       self.nixosModules.pi
       self.nixosModules.gentle-pi
